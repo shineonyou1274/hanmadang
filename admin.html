@@ -1243,16 +1243,16 @@ function bkFloors() {
   const nm = r => { const s = (by[r] || [])[0]; const m = s ? String(s.room).match(/\(([^)]+)\)/) : null; return r.replace('호', '') + (m ? ' ' + m[1] : ''); };
   const box = (label, items, extra) => `<div class="fr"><b>${esc(label)}</b><span>${items.map(s => esc(s.name) + ' <i>' + (s.start < '12:00' ? '오전' : s.start >= '15:00' ? s.start : '오후') + '</i>').join(' · ')}${items.length && extra ? ' · ' : ''}${extra || ''}</span></div>`;
   const f4 = Object.keys(by).filter(r => /^4/.test(r)).sort();
-  return `<div class="fl"><div class="fh">3층</div><div class="fr"><b>송원홀 (세미나실)</b><span>오프닝 <i>09:00</i> · 수업사례발표 · 총회·경품 추첨 <i>16:30</i><br><i>출입구는 3층 · 3~4층에 걸친 홀이라 관객석 뒤편이 4층과 이어져요</i></span></div>
+  return `<div class="fl"><div class="fh">3층 · 발표·해커톤 ZONE</div><div class="fr"><b>송원홀 (세미나실)</b><span>오프닝 <i>09:00</i> · 수업사례발표 · 총회·경품 추첨 <i>16:30</i><br><i>출입구는 3층 · 3~4층에 걸친 홀이라 관객석 뒤편이 4층과 이어져요</i></span></div>
     ${box('305 멀티미디어실', by['305호'] || [], '바이브코딩 챌린지 <i>10:00–14:50</i>')}
     <div class="fr"><b>쉼터</b><span>잠깐 쉬어 가요</span></div>
-    <div class="fh">4층 · 세션 교실</div>${f4.map(r => box(nm(r), by[r])).join('')}${box('408', [], '아이돌봄 (초등) <i>종일</i>')}
-    <div class="fh">1층</div><div class="fr"><b>점심 · 편의시설</b><span>도시락은 1층에서 먹어요 <i>11:30–13:00</i> · 카페 · 이마트24<br><i>물은 따로 드리지 않아요. 1층 편의점에서 각자 챙겨 주세요</i></span></div></div>`;
+    <div class="fh">4층 · 세션 ZONE</div>${f4.map(r => box(nm(r), by[r])).join('')}${box('408', [], '아이돌봄 (초등) <i>종일</i>')}
+    <div class="fh">1층 · 점심 ZONE</div><div class="fr"><b>점심 · 편의시설</b><span>도시락은 1층에서 먹어요 <i>11:30–13:00</i> · 카페 · 이마트24<br><i>물은 따로 드리지 않아요. 1층 편의점에서 각자 챙겨 주세요</i></span></div></div>`;
 }
 function bkBooths() {
   const names = SPOT.filter(s => s.kind === 'booth' && s.on !== false).map(s => s.name.replace(' 부스', ''));
   const b = i => `<div class="bt">부스 ${i}</div>`;
-  return `<div class="bm"><div class="bmt">창의관 로비 홀 · 부스 6곳 <small>(배치 안)</small></div>
+  return `<div class="bm"><div class="bmt">부스 ZONE · 창의관 로비 홀 <small>(배치 안)</small></div>
     <div class="bmap"><div class="col">${b(1)}${b(2)}${b(3)}</div><div class="mid">중앙 통로</div><div class="col">${b(4)}${b(5)}${b(6)}</div></div>
     <div class="bme">▲ 로비 입구 (접수대)</div>
     <div class="bmn">${names.map(esc).join(' · ')}</div></div>`;
@@ -1278,7 +1278,7 @@ function bkPerson(p) {
     <div class="pnl back">
       <div class="bh">스탬프 카드 <small>QR이 안 될 때 담당 선생님이 이 칸에 도장이나 사인을 해 드려요</small></div>
       ${grp('program', '프로그램')}${grp('session', '세션')}${grp('booth', '부스 (로비 홀)')}
-      <div class="way"><img src="https://hanmadang.peace.re.kr/campus-changui.jpg"><div class="wayt"><b>찾아오는 길</b><span>마산대학교 <u>창의관</u><br>창원시 마산회원구 내서읍 함마대로 2640<br>후문 쪽 큰길가 12층 흰 건물</span><div class="wayq"><div>${bkQrSvg('https://map.kakao.com/link/search/%EB%A7%88%EC%82%B0%EB%8C%80%ED%95%99%EA%B5%90%20%EC%B0%BD%EC%9D%98%EA%B4%80')}<small>카카오맵<br>길찾기</small></div><div>${bkQrSvg('https://vr2.dreamvrad.net/masan_univ_vr/')}<small>캠퍼스 VR<br>미리 보기</small></div></div></div></div>
+      <div class="way"><img src="https://hanmadang.peace.re.kr/campus-changui.jpg"><div class="wayt"><b>찾아오는 길</b><span>마산대학교 <u>창의관</u><br>창원시 마산회원구 내서읍 함마대로 2640<br>후문 쪽 큰길가 12층 흰 건물<br><b class="wayp">대중교통이 편해요 · 주차는 학교 인근에 가능해요</b></span><div class="wayq"><div>${bkQrSvg('https://map.kakao.com/link/search/%EB%A7%88%EC%82%B0%EB%8C%80%ED%95%99%EA%B5%90%20%EC%B0%BD%EC%9D%98%EA%B4%80')}<small>카카오맵<br>길찾기</small></div><div>${bkQrSvg('https://vr2.dreamvrad.net/masan_univ_vr/')}<small>캠퍼스 VR<br>미리 보기</small></div></div></div></div>
       
       <div class="foot">G-DEAL 경상디지털교육자연합 · 문의 angelpeace@gdeal.io · hanmadang.peace.re.kr</div>
     </div>
@@ -1360,7 +1360,7 @@ body{font-family:Pretendard,'Malgun Gothic',sans-serif;color:#14402A;-webkit-pri
 .tg .ev.me{background:#FFD54F;box-shadow:inset 0 0 0 .5mm #C9A24A}.tg .ev em{display:block;font-style:normal;font-size:5.8pt;color:#8a5a00;font-weight:900}
 .tgn{font-size:7pt;color:#5b7566;margin-top:1mm}
 .way{display:flex;gap:3mm;margin-top:3.5mm;border-top:.3mm solid #e3dcc6;padding-top:3mm}.way img{width:60mm;height:44mm;object-fit:cover;border-radius:2mm;display:block}
-.wayt{flex:1;display:flex;flex-direction:column;font-size:8pt;line-height:1.45}.wayt b{font-size:10.5pt;font-weight:900;margin-bottom:1mm}.wayt u{text-decoration:none;font-weight:900;color:#1E5B3C}
+.wayt{flex:1;display:flex;flex-direction:column;font-size:8pt;line-height:1.45}.wayt b{font-size:10.5pt;font-weight:900;margin-bottom:1mm}.wayt u{text-decoration:none;font-weight:900;color:#1E5B3C}.wayt .wayp{display:block;font-size:8pt;font-weight:800;color:#c4621a;margin:1mm 0 0}
 .wayq{display:flex;gap:3mm;margin-top:auto}.wayq>div{display:flex;gap:1.2mm;align-items:center}.wayq svg{width:16mm;height:16mm}.wayq small{font-size:6.8pt;color:#5b7566;line-height:1.3}
 .tt{width:100%;border-collapse:collapse;font-size:8.2pt}.tt td{padding:.7mm 1mm;border-bottom:.2mm solid #eef3ef}.tt .t{font-family:ui-monospace,Consolas,monospace;font-weight:700;width:20mm;color:#1E5B3C}.tt .r{text-align:right;color:#2F6FD6;font-weight:700}
 .tt tr.h td{background:#EAF7EF;font-weight:800;color:#1E5B3C}
