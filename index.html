@@ -854,8 +854,8 @@ async function openCert(tok, d, q, st) {
     <tr><th>참여 기록</th><td>${progs.length ? progs.map(p => esc(p.name) + ' <small>(' + KN[p.kind] + (p.at ? ' · ' + kst(p.at, { hour: '2-digit', minute: '2-digit' }) : '') + ')</small>').join('<br>') : '<small>입장 확인 외 도장 기록 없음</small>'}</td></tr></table>
     <p class="body">위 사람은 경상디지털교육자연합(G-DEAL)이 주최한<br>제3회 지딜(G-DEAL) 한마당에 참가하였음을 확인합니다.</p>
     <div class="date">2026년 12월 19일</div>
-    <div class="sign">경상디지털교육자연합(G-DEAL) 대표 <span class="sealbox">손평화<img src="/seal.png" alt="" onerror="this.remove()"></span></div>
-    <div class="foot">이 확인서는 행사장 입장 확인(QR) 기록으로 발급되었습니다 · 문의 angelpeace@gdeal.io · hanmadang.peace.re.kr</div></div>`;
+    <div class="sign"><span class="sealbox">경상디지털교육자연합(G-DEAL)<img src="/seal.png" alt="" onerror="this.remove()"></span></div>
+    <div class="foot">이 확인서는 행사장 입장 확인(QR) 기록으로 발급되었습니다</div></div>`;
   document.body.appendChild(v); document.body.classList.add('certmode'); window.scrollTo(0, 0);
   $('#cvClose').onclick = () => { v.remove(); document.body.classList.remove('certmode'); };
   $('#cvPrint').onclick = () => window.print();
