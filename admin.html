@@ -160,7 +160,7 @@ header nav button{white-space:nowrap}
         <input id="q" placeholder="이름·학교·번호 검색">
         <select id="fType"><option value="">구분 전체</option><option value="nanum">나눔회원</option><option value="baeum">배움회원</option><option value="outside">지딜 외</option></select>
         <select id="fStatus"><option value="active">신청 중</option><option value="">취소 포함</option><option value="cancelled">취소만</option></select>
-        <button class="b2" id="bkPrint" style="background:#FFD54F;border-color:#c9a227">명찰·소책자 인쇄</button> <button class="b2" id="csv">엑셀(CSV) 받기</button></span></h3>
+        <button class="b2" id="signPrint" style="background:#E3F0FF;border-color:#2F6FD6">등록 서명부 인쇄</button> <button class="b2" id="bkPrint" style="background:#FFD54F;border-color:#c9a227">명찰·소책자 인쇄</button> <button class="b2" id="csv">엑셀(CSV) 받기</button></span></h3>
       <p class="note">노란 줄 = 같은 휴대폰 번호로 신청 중인 사람이 둘 이상. 링크 버튼 = 그 사람의 탑승권 주소 복사 (여권을 잃어버린 선생님께 보내 줄 때)</p>
       <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>접수번호</th><th>신청 시각</th><th>이름</th><th>소속</th><th>휴대폰</th><th>이메일</th><th>구분</th><th>세션</th><th>도시락·자녀·공문</th><th>여권번호</th><th>상태</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
     </div>
@@ -1396,6 +1396,39 @@ async function printBooklets() {
 window.__bkHTML = bkHTML; window.__bkLib = bkLib; window.__bkEnsureQ = bkEnsureQ;
 
 $('#bkPrint').onclick = printBooklets;
+
+/* ---------- 등록 서명부 (예산 증빙용, A4 세로) ---------- */
+function printSignSheet() {
+  const act = P.filter(p => p.status === 'active' && !p.test).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko') || (a.no || 0) - (b.no || 0));
+  const blank = 20, per = 22, rows = act.map((p, i) => ({ i: i + 1, no: p.no ? 'No.' + String(p.no).padStart(3, '0') : '', name: p.name || '', school: p.school || '' }));
+  for (let k = 0; k < blank; k++) rows.push({ i: act.length + k + 1, no: '현장', name: '', school: '' });
+  const pages = []; for (let i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
+  const head = (pi) => `<div class="top">부산대학교 글로컬대학30</div><h1>제3회 지딜(G-DEAL) 한마당 등록 서명부</h1>
+    <table class="meta"><tr><th>행사명</th><td>제3회 지딜(G-DEAL) 한마당</td><th>일시</th><td>2026. 12. 19.(토) 09:00–17:00</td></tr>
+    <tr><th>장소</th><td>마산대학교 창의관</td><th>주최</th><td>경상디지털교육자연합(G-DEAL)</td></tr></table>
+    <div class="pg">${pi + 1} / ${pages.length}쪽 · 이름 가나다순 · 사전 신청 ${act.length}명</div>`;
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>등록 서명부 (${act.length}명)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>@page{size:A4 portrait;margin:12mm 12mm 10mm}*{box-sizing:border-box}body{font-family:Pretendard,'Malgun Gothic',sans-serif;margin:0;color:#111}
+.bar{position:sticky;top:0;background:#1E5B3C;color:#fff;padding:10px 16px;font-size:14px;display:flex;gap:12px;align-items:center}.bar button{font:inherit;font-weight:800;background:#FFD54F;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+@media print{.bar{display:none}}
+.page{width:186mm;margin:8mm auto;break-after:page;page-break-after:always}.page:last-child{break-after:auto}
+.top{font-size:10.5pt;font-weight:800;text-align:right;color:#333;border-bottom:.3mm solid #333;padding-bottom:1.5mm}
+h1{font-size:17pt;text-align:center;margin:4mm 0 3mm;letter-spacing:.02em}
+.meta{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:2mm}.meta th,.meta td{border:.25mm solid #555;padding:1.4mm 2mm;text-align:left}.meta th{background:#eee;width:16mm;white-space:nowrap}
+.pg{font-size:8pt;color:#555;text-align:right;margin-bottom:1.5mm}
+.list{width:100%;border-collapse:collapse;font-size:10pt}.list th,.list td{border:.25mm solid #333;padding:0 2mm;height:9.6mm}.list th{background:#e9e9e9;height:8mm;font-size:9.5pt}
+.list td.c{text-align:center}.list td.n{font-weight:700}.list td.s{font-size:9pt}.list td.k{font-size:8pt;color:#555;text-align:center}
+</style></head><body><div class="bar"><b>등록 서명부 · ${pages.length}쪽</b><span>A4 세로 · 배율 100% · 사전 신청 ${act.length}명 + 현장 등록 빈칸 ${blank}줄</span><button onclick="print()">인쇄하기</button></div>
+${pages.map((pg, pi) => `<section class="page">${head(pi)}<table class="list"><colgroup><col style="width:11mm"><col style="width:16mm"><col style="width:30mm"><col><col style="width:42mm"></colgroup>
+<thead><tr><th>연번</th><th>접수번호</th><th>성명</th><th>소속</th><th>서명</th></tr></thead><tbody>${pg.map(r => `<tr><td class="c">${r.i}</td><td class="k">${esc(r.no)}</td><td class="n">${esc(r.name)}</td><td class="s">${esc(r.school)}</td><td></td></tr>`).join('')}</tbody></table></section>`).join('')}
+</body></html>`;
+  const w = window.open('', '_blank'); if (!w) return alert('팝업이 막혔어요. 이 사이트의 팝업을 허용해 주세요.');
+  w.document.open(); w.document.write(html); w.document.close();
+}
+$('#signPrint').onclick = printSignSheet;
+window.__signHTML = () => printSignSheet;
+
 
 function filtered() {
   const q = $('#q').value.trim(), t = $('#fType').value, st = $('#fStatus').value;

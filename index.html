@@ -456,6 +456,19 @@ details.sd ul{margin:5px 0 0;padding-left:16px;line-height:1.55}
 .rec-welcome :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(max-width:380px){.rec-welcome h2{font-size:23px}.rec-welcome .rw-body{padding:22px 18px}}
 
+
+#certView{position:fixed;inset:0;z-index:9999;background:#e9eee9;overflow:auto;padding:12px}
+#certView .cvbar{max-width:720px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#certView .cvbar .btn,#certView .cvbar .btn2{width:auto;flex:1;min-width:140px}#certView .cvbar p{flex-basis:100%;font-size:12.5px;color:#4b6b5a;margin:2px 0 0}
+#certView .cert{max-width:720px;margin:0 auto;background:#fff;padding:9% 8% 6%;border:3px double #1E5B3C;color:#111;font-family:Pretendard,'Malgun Gothic',serif;aspect-ratio:210/297;display:flex;flex-direction:column}
+#certView .cno{font-size:12px;color:#444}#certView h1{text-align:center;font-size:clamp(24px,6vw,38px);letter-spacing:.3em;margin:6% 0 6%;color:#111}
+#certView table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.4vw,15px)}#certView th,#certView td{border:1px solid #555;padding:9px 10px;text-align:left;vertical-align:top}#certView th{width:22%;background:#f1f1f1;white-space:nowrap;text-align:center}#certView td small{color:#555}
+#certView .body{text-align:center;font-size:clamp(14px,3vw,18px);line-height:1.9;margin:8% 0 5%}#certView .date{text-align:center;font-size:clamp(14px,2.8vw,17px);margin-bottom:6%}
+#certView .sign{text-align:center;font-size:clamp(15px,3vw,19px);font-weight:800}#certView .sealbox{position:relative;display:inline-block;padding-right:6px}#certView .sealbox img{position:absolute;right:-26px;top:50%;width:60px;height:60px;transform:translateY(-50%);opacity:.9}
+#certView .foot{margin-top:auto;font-size:10.5px;color:#666;text-align:center;padding-top:6%}
+@media print{@page{size:A4 portrait;margin:0}body.certmode>*:not(#certView){display:none!important}body.certmode{background:#fff!important}
+  #certView{position:static;background:#fff;padding:0;overflow:visible}#certView .noprint{display:none!important}
+  #certView .cert{width:210mm;height:297mm;max-width:none;aspect-ratio:auto;margin:0;padding:28mm 22mm 16mm;border:0;box-shadow:inset 0 0 0 2.5mm #fff,inset 0 0 0 3.2mm #1E5B3C}
+  #certView h1{font-size:30pt}#certView table{font-size:11.5pt}#certView .body{font-size:14pt}#certView .date{font-size:13pt}#certView .sign{font-size:15pt}#certView .foot{font-size:8.5pt}}
 </style>
 </head>
 <body>
@@ -810,6 +823,42 @@ async function stampCard(tok, d) {
     ${grp('session', '세션')}${grp('booth', '부스')}${grp('program', '프로그램')}
     <p style="font-size:12px;color:#6b8577;margin-top:8px">도장 보상은 곧 안내할게요.</p>`;
   $('#stQr').onclick = () => showStampQR(tok, d);
+}
+
+/* ---------- 참가확인서: 입장 체크(등록·오프닝 도장) 뒤에 바로 PDF 저장 ---------- */
+async function certCard(tok, d) {
+  const box = $('#certCard'); if (!box) return;
+  let q = null, st = null;
+  try { q = await myQ(tok, d); const x = await getDoc(doc(db, 'stamps', q + '__prog_open')); if (x.exists()) st = x.data(); } catch (e) { }
+  if (!st) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.innerHTML = '<h3>📄 참가확인서</h3><p style="font-size:13px">입장 확인이 끝났어요. 학교 출장 증빙용 참가확인서를 바로 PDF로 저장할 수 있어요.</p><button class="btn" id="certBtn" style="margin-top:8px">참가확인서 보기 · PDF 저장</button>';
+  $('#certBtn').onclick = () => openCert(tok, d, q, st);
+}
+async function openCert(tok, d, q, st) {
+  let progs = [];
+  try { const sp = await loadSpots(); await Promise.all(sp.filter(x => x.id !== 'prog_open').map(async x => { try { const s = await getDoc(doc(db, 'stamps', q + '__' + x.id)); if (s.exists()) progs.push({ name: x.name, kind: x.kind, at: ts(s.data().at) }); } catch (e) { } })); } catch (e) { }
+  progs.sort((a, b) => (a.at || 0) - (b.at || 0));
+  const KN = { session: '세션', booth: '부스', program: '프로그램' };
+  const inAt = st.at ? kst(ts(st.at), { hour: '2-digit', minute: '2-digit' }) : '';
+  const no = d.no ? 'GD2026-' + String(d.no).padStart(3, '0') : 'GD2026-' + q.slice(0, 4);
+  let v = document.getElementById('certView'); if (v) v.remove();
+  v = document.createElement('div'); v.id = 'certView';
+  v.innerHTML = `<div class="cvbar noprint"><button class="btn" id="cvPrint">PDF로 저장 · 인쇄</button><button class="btn2" id="cvClose">닫기</button>
+    <p>인쇄 화면에서 <b>안드로이드</b>는 "PDF로 저장", <b>아이폰</b>은 공유(↑) → "파일에 저장"을 고르면 돼요.</p></div>
+  <div class="cert"><div class="cno">발급번호 ${no}</div><h1>참 가 확 인 서</h1>
+    <table><tr><th>성 명</th><td><b>${esc(d.name)}</b></td></tr><tr><th>소 속</th><td>${esc(d.school || '')}</td></tr>
+    <tr><th>행 사 명</th><td>제3회 지딜(G-DEAL) 한마당</td></tr><tr><th>일 시</th><td>2026년 12월 19일(토) 09:00 ~ 17:00</td></tr>
+    <tr><th>장 소</th><td>마산대학교 창의관 (경남 창원시 마산회원구 내서읍 함마대로 2640)</td></tr>
+    <tr><th>입장 확인</th><td>2026. 12. 19. ${inAt}</td></tr>
+    <tr><th>참여 기록</th><td>${progs.length ? progs.map(p => esc(p.name) + ' <small>(' + KN[p.kind] + (p.at ? ' · ' + kst(p.at, { hour: '2-digit', minute: '2-digit' }) : '') + ')</small>').join('<br>') : '<small>입장 확인 외 도장 기록 없음</small>'}</td></tr></table>
+    <p class="body">위 사람은 경상디지털교육자연합(G-DEAL)이 주최한<br>제3회 지딜(G-DEAL) 한마당에 참가하였음을 확인합니다.</p>
+    <div class="date">2026년 12월 19일</div>
+    <div class="sign">경상디지털교육자연합(G-DEAL) 대표 <span class="sealbox">손평화<img src="/seal.png" alt="" onerror="this.remove()"></span></div>
+    <div class="foot">이 확인서는 행사장 입장 확인(QR) 기록으로 발급되었습니다 · 문의 angelpeace@gdeal.io · hanmadang.peace.re.kr</div></div>`;
+  document.body.appendChild(v); document.body.classList.add('certmode'); window.scrollTo(0, 0);
+  $('#cvClose').onclick = () => { v.remove(); document.body.classList.remove('certmode'); };
+  $('#cvPrint').onclick = () => window.print();
 }
 /* ---------- 담당자 도장 찍기 화면 (#/scan/자리/열쇠) ---------- */
 let SCAN_STOP = null;
@@ -1455,6 +1504,7 @@ async function ticket(tok) {
     <div class="acct">내 신청 관리 · 제목을 누르면 열려요</div>
     <div class="card" id="planCard"><h3>내 하루 일정</h3><p>불러오는 중…</p></div>
     <div class="card" id="sbCard" style="display:none"></div>
+    <div class="card" id="certCard" style="display:none"></div>
     <div class="card" id="stampCard"><h3>스탬프 여권</h3><p>불러오는 중…</p></div>
     ${d.staff ? '<div class="tfbox" id="tfBox"><h3>' + CROWN + 'TF 운영 현황</h3><div class="ro">보기 전용 · 실시간 · 수정은 총괄 운영진만</div><div id="tfStat" class="note">불러오는 중…</div></div>' : ''}
     <div class="card" id="seatCard"><h3>세션 신청</h3><p>불러오는 중…</p></div>
@@ -1490,7 +1540,7 @@ async function ticket(tok) {
   planCard(tok, d); noticeBox(tok, d);
   { let pt = null; const re = () => { clearTimeout(pt); pt = setTimeout(() => planCard(tok, d), 400); }; ['#seatCard', '#extraCard', '#hackCard', '#gmCard'].forEach(q => { const el = $(q); if (el) new MutationObserver(re).observe(el, { childList: true }); }); }
   acc($('#stampCard'), el => el.dataset.t ? '<span class="okk">도장 ' + el.dataset.n + '개</span>' : '');
-  stampCard(tok, d);
+  stampCard(tok, d); certCard(tok, d);
   luckyCard(tok, d);
   acc($('#sbCard'), el => el.dataset.st === 'role' ? '<span class="okk">역할 공개!</span>' : el.dataset.st === 'on' ? '<span class="okk">인사 ' + (el.dataset.n || 0) + '</span>' : el.dataset.st === 'off' ? '참여하기' : '', !!d.test || !!(S && S.sbShow && S.sbOpen && new Date() >= ts(S.sbOpen)));
   sbCard(tok, d);
