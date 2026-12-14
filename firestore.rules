@@ -405,7 +405,7 @@ service cloud.firestore {
     function EXD(t) { return /databases/$(db)/documents/extras/$(t); }
     function CC() { return /databases/$(db)/documents/ccounters/main; }
     function careCap() { return S().get('careCap', 20); }
-    function extraBaseOk(d) {
+    function extraShapeOk(d) {
       return d.keys().hasOnly(['lunch', 'kids', 'klunch', 'cc', 'cwn', 'at'])
         && d.lunch in ['galbi', 'chipotle', 'none']
         && d.kids is int && d.kids >= 0 && d.kids <= 10
@@ -414,8 +414,14 @@ service cloud.firestore {
         && d.get('cc', 0) >= 0 && d.get('cwn', 0) >= 0
         && (d.get('cc', 0) == 0 || d.get('cwn', 0) == 0)
         && d.get('cc', 0) + d.get('cwn', 0) <= d.kids
-        && d.at == request.time
-        && request.time < S().cancelDeadline;
+        && d.at == request.time;
+    }
+    function extraBaseOk(d) {
+      return extraShapeOk(d) && request.time < S().cancelDeadline;
+    }
+    // 변경 마감 뒤 새로 신청하는 사람: 도시락·아이 도시락·돌봄 없이만 만들 수 있음 (참가 신청 마감까지)
+    function extraLateOk(d) {
+      return extraShapeOk(d) && d.lunch == 'none' && d.get('klunch', 0) == 0 && d.get('cc', 0) == 0 && d.get('cwn', 0) == 0;
     }
     // 돌봄 숫자가 바뀌면 같은 묶음에서 카운터도 이 토큰 표(mark)로 바뀌어야 함. 대기는 자리가 없을 때만
     function careChangeOk(tok, d, occ, ocw) {
@@ -428,7 +434,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isAdmin();
       allow create: if isAdmin()
-        || (extraBaseOk(request.resource.data)
+        || ((extraBaseOk(request.resource.data) || extraLateOk(request.resource.data))
             && getAfter(P(tok)).data.status == 'active'
             && careChangeOk(tok, request.resource.data, 0, 0));
       allow update: if isAdmin()

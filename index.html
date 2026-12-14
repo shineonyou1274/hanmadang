@@ -1374,7 +1374,13 @@ async function apply() {
   const syncCode = () => { const t = f.querySelector('input[name=type]:checked')?.value; $('#codeF').style.display = t === 'nanum' && !staffKey() ? 'block' : 'none'; };
   f.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', syncCode)); syncCode();
   wireLunchKids(f);
-  formSessions(f);
+  const lateSign = !!(S && S.cancelDeadline && new Date() >= ts(S.cancelDeadline));
+  if (lateSign) {
+    f.querySelectorAll('input[name=lunch]').forEach(r => { if (r.value !== 'none') { r.disabled = true; r.closest('label').style.opacity = '.35'; } else r.checked = true; });
+    const lb = f.querySelector('.lunch'); if (lb) lb.insertAdjacentHTML('beforebegin', '<div class="hint" style="background:#FFF4E5;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px">도시락 신청은 ' + md(ts(S.cancelDeadline)) + '에 마감됐어요. 점심은 1층 편의점·카페를 이용해 주세요.</div>');
+    const klr = f.querySelector('#klRow'); if (klr) klr.style.display = 'none';
+    const sb = f.querySelector('#sesF'); if (sb) sb.innerHTML = '<label>세션 신청</label><div class="hint">세션 신청은 ' + md(ts(S.cancelDeadline)) + '에 마감됐어요. 부스와 수업사례발표는 당일 자유롭게 들으면 돼요.</div>';
+  } else formSessions(f);
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const err = $('#err'); err.style.display = 'none';
@@ -1388,6 +1394,7 @@ async function apply() {
     if (!/^01\d{8,9}$/.test(phone)) return fail('휴대폰 번호를 숫자로 정확히 넣어 주세요.');
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('이메일 주소를 확인해 주세요.');
     const lk = readLunchKids(f);
+    if (lateSign) { lk.lunch = 'none'; lk.klunch = 0; }
     const refNo = parseInt(digits(f.querySelector('#refNo')?.value || ''), 10) || 0;
     if (!lk.lunch) return fail('점심 도시락을 골라 주세요. 필요 없으면 "도시락 필요 없어요"를 눌러 주세요.');
     if (!f.querySelector('#attendanceNoticeRead')?.checked) return fail('참가확인서·복무 안내를 확인하고 동의해 주세요.');
@@ -1428,7 +1435,7 @@ async function apply() {
         tx.set(doc(db, 'extras', tok), { lunch: lk.lunch, kids: lk.kids, klunch: lk.klunch, cc: ccN, cwn: cwN, at: serverTimestamp() });
         if (refNo > 0 && refNo < 10000 && !data.test && typeof data.no === 'number' && refNo !== data.no) tx.set(doc(db, 'refs', tok), { by: refNo, at: serverTimestamp() });
       });
-      const picks = readSesPicks(f);
+      const picks = lateSign ? [] : readSesPicks(f);
       if (picks.length) { $('#go').textContent = '세션 자리 잡는 중…'; for (const sid of picks) { try { const s = await settle(sid); if (s.count < s.cap && (s.wh || 0) >= (s.wq || 0)) { try { await reserveSeat(tok, sid); } catch (e3) { if (e3.message === 'FULL') await joinWait(tok, sid); else throw e3; } } else await joinWait(tok, sid); } catch (e3) { console.error(e3); } } }
       localStorage.setItem('hm_tok', tok);
       sessionStorage.setItem('hm_new', '1');
