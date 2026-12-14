@@ -840,7 +840,7 @@ async function openCert(tok, d, q, st) {
   try { const sp = await loadSpots(); await Promise.all(sp.filter(x => x.id !== 'prog_open').map(async x => { try { const s = await getDoc(doc(db, 'stamps', q + '__' + x.id)); if (s.exists()) progs.push({ name: x.name, kind: x.kind, at: ts(s.data().at) }); } catch (e) { } })); } catch (e) { }
   progs.sort((a, b) => (a.at || 0) - (b.at || 0));
   const KN = { session: '세션', booth: '부스', program: '프로그램' };
-  const inAt = st.at ? kst(ts(st.at), { hour: '2-digit', minute: '2-digit' }) : '';
+  const inAt = st.at ? kst(ts(st.at), { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '2026. 12. 19.';
   const no = d.no ? 'GD2026-' + String(d.no).padStart(3, '0') : 'GD2026-' + q.slice(0, 4);
   let v = document.getElementById('certView'); if (v) v.remove();
   v = document.createElement('div'); v.id = 'certView';
@@ -850,7 +850,7 @@ async function openCert(tok, d, q, st) {
     <table><tr><th>성 명</th><td><b>${esc(d.name)}</b></td></tr><tr><th>소 속</th><td>${esc(d.school || '')}</td></tr>
     <tr><th>행 사 명</th><td>제3회 지딜(G-DEAL) 한마당</td></tr><tr><th>일 시</th><td>2026년 12월 19일(토) 09:00 ~ 17:00</td></tr>
     <tr><th>장 소</th><td>마산대학교 창의관 (경남 창원시 마산회원구 내서읍 함마대로 2640)</td></tr>
-    <tr><th>입장 확인</th><td>2026. 12. 19. ${inAt}</td></tr>
+    <tr><th>입장 확인</th><td>${inAt}</td></tr>
     <tr><th>참여 기록</th><td>${progs.length ? progs.map(p => esc(p.name) + ' <small>(' + KN[p.kind] + (p.at ? ' · ' + kst(p.at, { hour: '2-digit', minute: '2-digit' }) : '') + ')</small>').join('<br>') : '<small>입장 확인 외 도장 기록 없음</small>'}</td></tr></table>
     <p class="body">위 사람은 경상디지털교육자연합(G-DEAL)이 주최한<br>제3회 지딜(G-DEAL) 한마당에 참가하였음을 확인합니다.</p>
     <div class="date">2026년 12월 19일</div>
